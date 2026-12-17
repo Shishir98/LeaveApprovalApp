@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_LeaveApproval" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.0.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <bpmn:process id="leave-approval" name="Leave Approval" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_LeaveRequested" name="Leave request submitted">
+      <bpmn:outgoing>Flow_ToAutoApproveCheck</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_AutoApprove" name="3 days or less?" default="Flow_NeedsManager">
+      <bpmn:incoming>Flow_ToAutoApproveCheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_AutoApprove</bpmn:outgoing>
+      <bpmn:outgoing>Flow_NeedsManager</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="Task_AutoAccept" name="Accept automatically">
+      <bpmn:extensionElements>
+        <zeebe:script expression="=&#34;Accepted&#34;" resultVariable="status" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_AutoApprove</bpmn:incoming>
+      <bpmn:outgoing>Flow_AutoAcceptedToEnd</bpmn:outgoing>
+    </bpmn:scriptTask>
+    <bpmn:userTask id="Task_ManagerApproval" name="Manager approval">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_NeedsManager</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToDecisionCheck</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_ManagerDecision" name="Manager accepted?" default="Flow_Rejected">
+      <bpmn:incoming>Flow_ToDecisionCheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_Accepted</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="Task_MarkAccepted" name="Mark as Accepted">
+      <bpmn:extensionElements>
+        <zeebe:script expression="=&#34;Accepted&#34;" resultVariable="status" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Accepted</bpmn:incoming>
+      <bpmn:outgoing>Flow_AcceptedToEnd</bpmn:outgoing>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="Task_MarkRejected" name="Mark as Rejected">
+      <bpmn:extensionElements>
+        <zeebe:script expression="=&#34;Rejected&#34;" resultVariable="status" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Rejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_RejectedToEnd</bpmn:outgoing>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="EndEvent_Decided" name="Leave request decided">
+      <bpmn:incoming>Flow_AutoAcceptedToEnd</bpmn:incoming>
+      <bpmn:incoming>Flow_AcceptedToEnd</bpmn:incoming>
+      <bpmn:incoming>Flow_RejectedToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_ToAutoApproveCheck" sourceRef="StartEvent_LeaveRequested" targetRef="Gateway_AutoApprove" />
+    <bpmn:sequenceFlow id="Flow_AutoApprove" name="yes" sourceRef="Gateway_AutoApprove" targetRef="Task_AutoAccept">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">=numberOfDays &lt;= 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_NeedsManager" name="no" sourceRef="Gateway_AutoApprove" targetRef="Task_ManagerApproval" />
+    <bpmn:sequenceFlow id="Flow_AutoAcceptedToEnd" sourceRef="Task_AutoAccept" targetRef="EndEvent_Decided" />
+    <bpmn:sequenceFlow id="Flow_ToDecisionCheck" sourceRef="Task_ManagerApproval" targetRef="Gateway_ManagerDecision" />
+    <bpmn:sequenceFlow id="Flow_Accepted" name="Accept" sourceRef="Gateway_ManagerDecision" targetRef="Task_MarkAccepted">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">=managerDecision = "Accept"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Rejected" name="Reject" sourceRef="Gateway_ManagerDecision" targetRef="Task_MarkRejected" />
+    <bpmn:sequenceFlow id="Flow_AcceptedToEnd" sourceRef="Task_MarkAccepted" targetRef="EndEvent_Decided" />
+    <bpmn:sequenceFlow id="Flow_RejectedToEnd" sourceRef="Task_MarkRejected" targetRef="EndEvent_Decided" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="leave-approval">
+      <bpmndi:BPMNShape id="StartEvent_LeaveRequested_di" bpmnElement="StartEvent_LeaveRequested">
+        <dc:Bounds x="162" y="262" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="140" y="305" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AutoApprove_di" bpmnElement="Gateway_AutoApprove" isMarkerVisible="true">
+        <dc:Bounds x="275" y="255" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="262" y="312" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AutoAccept_di" bpmnElement="Task_AutoAccept">
+        <dc:Bounds x="400" y="100" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ManagerApproval_di" bpmnElement="Task_ManagerApproval">
+        <dc:Bounds x="400" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ManagerDecision_di" bpmnElement="Gateway_ManagerDecision" isMarkerVisible="true">
+        <dc:Bounds x="565" y="255" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="548" y="225" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_MarkAccepted_di" bpmnElement="Task_MarkAccepted">
+        <dc:Bounds x="690" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_MarkRejected_di" bpmnElement="Task_MarkRejected">
+        <dc:Bounds x="690" y="360" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Decided_di" bpmnElement="EndEvent_Decided">
+        <dc:Bounds x="892" y="262" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="870" y="305" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_ToAutoApproveCheck_di" bpmnElement="Flow_ToAutoApproveCheck">
+        <di:waypoint x="198" y="280" />
+        <di:waypoint x="275" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AutoApprove_di" bpmnElement="Flow_AutoApprove">
+        <di:waypoint x="300" y="255" />
+        <di:waypoint x="300" y="140" />
+        <di:waypoint x="400" y="140" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="307" y="195" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NeedsManager_di" bpmnElement="Flow_NeedsManager">
+        <di:waypoint x="325" y="280" />
+        <di:waypoint x="400" y="280" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="355" y="262" width="14" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AutoAcceptedToEnd_di" bpmnElement="Flow_AutoAcceptedToEnd">
+        <di:waypoint x="500" y="140" />
+        <di:waypoint x="910" y="140" />
+        <di:waypoint x="910" y="262" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToDecisionCheck_di" bpmnElement="Flow_ToDecisionCheck">
+        <di:waypoint x="500" y="280" />
+        <di:waypoint x="565" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Accepted_di" bpmnElement="Flow_Accepted">
+        <di:waypoint x="615" y="280" />
+        <di:waypoint x="690" y="280" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="638" y="262" width="35" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Rejected_di" bpmnElement="Flow_Rejected">
+        <di:waypoint x="590" y="305" />
+        <di:waypoint x="590" y="400" />
+        <di:waypoint x="690" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="597" y="350" width="31" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AcceptedToEnd_di" bpmnElement="Flow_AcceptedToEnd">
+        <di:waypoint x="790" y="280" />
+        <di:waypoint x="892" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RejectedToEnd_di" bpmnElement="Flow_RejectedToEnd">
+        <di:waypoint x="790" y="400" />
+        <di:waypoint x="910" y="400" />
+        <di:waypoint x="910" y="298" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
