@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: leave-approval-app
+
+# Camunda 8 Run already uses 8080.
+server:
+  port: 8081
+
+# Default: local Camunda 8 Run (https://docs.camunda.io/docs/self-managed/quickstart/developer-quickstart/c8run/)
+# listening on localhost:8080 (REST) and localhost:26500 (gRPC).
+#
+# For Camunda 8 SaaS, activate the "saas" profile (SPRING_PROFILES_ACTIVE=saas) and provide
+# CAMUNDA_CLUSTER_ID, CAMUNDA_CLUSTER_REGION, CAMUNDA_CLIENT_ID and CAMUNDA_CLIENT_SECRET.
+camunda:
+  client:
+    mode: self-managed
+    grpc-address: http://localhost:26500
+    rest-address: http://localhost:8080
+
+---
+spring:
+  config:
+    activate:
+      on-profile: saas
+
+camunda:
+  client:
+    mode: saas
+    cluster-id: ${CAMUNDA_CLUSTER_ID}
+    region: ${CAMUNDA_CLUSTER_REGION}
+    auth:
+      client-id: ${CAMUNDA_CLIENT_ID}
+      client-secret: ${CAMUNDA_CLIENT_SECRET}
